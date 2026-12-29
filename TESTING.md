@@ -44,7 +44,14 @@ Android lint is enforced with `abortOnError = true` and `warningsAsErrors = fals
    - Step 5 completion does not advance beyond review
    - `complete` marks all steps done and `reset` clears progress
 
-5. `ExecutionEngineValidationTest.kt` (5 tests)
+5. `LocaleResolverTest.kt` (5 tests, added with the locale context crash fix)
+   - `en` maps to English locale
+   - `ar` maps to Arabic locale and `isRtl == true`
+   - `system`, `null`, and unknown tags return `null` override and preserve system locale
+   - Tags are trimmed and case-insensitive (`" AR "`, `"EN"`)
+   - Non-Arabic system locales stay LTR
+
+6. `ExecutionEngineValidationTest.kt` (5 tests)
    - Uses MockK `Context` and `PermissionManager`
    - URL scheme allowlist (`http`/`https` accepted; `javascript:`, `file:`, `intent:` rejected)
    - Required parameter validation (`OPEN_APP`, `WEB_SEARCH`, `OPEN_SETTINGS`, `PREPARE_MESSAGE`, `RUN_ROUTINE`)
@@ -109,5 +116,24 @@ gh run view 52600014490 --repo ahmedmedo56x/phone-action
 gh run download 52599999949 --repo ahmedmedo56x/phone-action -n lint-reports --dir lint-out
 gh run download 52599999949 --repo ahmedmedo56x/phone-action -n unit-test-reports --dir test-out
 ```
+
+### Crash-fix verification on commit `b538d8b1020374023955e1b4b32e95cdaac76d61`
+
+| Workflow | Run ID | Result |
+|---|---|---|
+| `android-ci.yml` | `52603860543` | `VERIFIED` success: 38 tests across 6 suites (0 failures, 0 errors, 0 skipped in XML), `lintDebug` 0 errors / 91 warnings with `abortOnError = true`, `aapt` package `me.phone.action` |
+| `debug-apk.yml` | `52603860701` | `VERIFIED` success: tests passed, `me.phone.action` `1.0.9-debug`, SHA-256 `16a3192e9615234697ac1b3a496a4d4c1538b2230c6bee32d390ae2db77dfe9b` (matched downloaded artifact and installed package) |
+
+### Physical-device verification via ADB (Samsung `SM-X216B`, Android 16 / API 36)
+
+Tested with explicit user permission over wireless ADB (`termux-adb`; pairing port was discovered via mDNS because the user-supplied port `42435` is `_adb-tls-connect`, while `_adb-tls-pairing` was on a different port):
+
+- Bug reproduced from device logs: `IllegalStateException: Expected an activity context for creating a HiltViewModelFactory but instead found: android.app.ContextImpl` at `HiltViewModelFactory.create` from `PhoneActionNavHost`. Root cause: `MainActivity` previously replaced `LocalContext` with `createConfigurationContext()`'s `ContextImpl`.
+- After installing the fixed `1.0.9-debug` APK: launched `MainActivity`, process stayed alive with the same PID, `topResumedActivity` was `me.phone.action/.MainActivity`, and `logcat -b crash` was empty (`VERIFIED`).
+- UI Automator dump on device: Setup Wizard rendered in Arabic with RTL bounds (`إعداد Phone Action`, `الخطوة ٢ من ٦`, Arabic chips right-to-left) (`VERIFIED`).
+- Real user interaction on device confirmed working: user progressed to wizard step 3 (`أذونات الهاتف`), granted microphone, notifications, and overlay permissions from inside the app (all showed `ممنوح`), and opened system Accessibility settings (`VERIFIED` from UI Automator snapshot). No `me.phone.action` crash occurred (`crash buffer` = 0 bytes).
+- One background process termination was recorded by Android as `reason=3 (LOW_MEMORY)` with `importance=400` (cached background process under memory pressure while the user was outside the app), not `reason=4 (APP CRASH)`.
+
+Still unverified on device (not claimed as tested): speech recognition results from the microphone, audible TTS output, MediaProjection screenshot vision, live cloud AI calls with a user API key, and accessibility text reading (the user has not yet enabled `me.phone.action` in Accessibility settings).
 
 See `IMPLEMENTATION_STATUS.md` for the full feature-by-feature status matrix and unverified device/cloud items.

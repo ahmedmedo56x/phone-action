@@ -11,7 +11,7 @@ Status labels used in this document:
 
 Repository: `https://github.com/ahmedmedo56x/phone-action` (branch `main`).
 
-Code-verified commit: `ce92007098ed3d38bff8bf22fce62f3313ac4cd2` (`Fix 3 lint errors (NewApi annotations, gallery sentinel indentation), add files intent, enforce abortOnError`).
+Latest code-and-fix verified commit: `b538d8b1020374023955e1b4b32e95cdaac76d61` (startup crash fix verified on real Samsung `SM-X216B` hardware; see section 4). Earlier code-verified commit before locale crash report: `ce92007098ed3d38bff8bf22fce62f3313ac4cd2`.
 
 Subsequent commits that change only Markdown documentation do not alter application or test code; their own workflow runs are listed on the repository Actions tab.
 
@@ -64,7 +64,7 @@ The two debug APKs above have different SHA-256 hashes despite identical size be
 |---|---|---|---|---|
 | Package identity `me.phone.action` in debug and release, only `versionNameSuffix="-debug"` in debug | `COMPLETE` | `VERIFIED` | `VERIFIED` via `aapt` badging in CI | Application ID never changes per build type |
 | Kotlin + Jetpack Compose + Material 3 UI, dark theme, no emoji anywhere | `COMPLETE` | `VERIFIED` | Emoji scan over all `.kt`, `.xml`, `.md`, `.kts`, `.yml` files returned 0 hits | 11 screens implemented |
-| English + Arabic strings and RTL/LTR layout direction | `COMPLETE` | `VERIFIED` | Runtime rendering on a physical screen not tested here (`BLOCKED`: no device/emulator) | `strings.xml` and `values-ar/strings.xml` mirrored; `MainActivity` wraps locale configuration and sets `LayoutDirection.Rtl` for Arabic |
+| English + Arabic strings and RTL/LTR layout direction | `COMPLETE` | `VERIFIED` | `VERIFIED` in Arabic/RTL on Samsung `SM-X216B` (UI Automator bounds and Arabic strings) | Fixed startup crash by keeping `LocalContext` as `MainActivity` and applying locale via `attachBaseContext` (`LocalizedResourcesContext`); `LayoutDirection.Rtl` for Arabic |
 | Six-step persistent setup wizard | `COMPLETE` | `VERIFIED` (`SetupStateMachineTest` 5 tests) | Process-death persistence on device `BLOCKED` (no device) | Preferences DataStore persistence; step clamping, per-step done flags, finish and replay |
 | Offline English/Arabic command interpreter and allowlisted execution engine | `COMPLETE` | `VERIFIED` (`CommandInterpreterTest` 12 tests, `ExecutionEngineValidationTest` 5 tests) | Actual launching of third-party apps, changing brightness, media keys on a phone `BLOCKED` (no device) | Only allowlisted `ActionType` actions execute; no shell execution; gallery sentinel bug fixed and regression-tested |
 | Multi-step tasks, task steps, cancellation, pause/resume, retry | `COMPLETE` | `VERIFIED` (compiled, unit-test lint pass) | End-to-end multi-app flows `BLOCKED` (no device) | `TaskOrchestrator` sequential execution with `ExecutionTask`/`TaskStep` state |
@@ -89,7 +89,7 @@ The two debug APKs above have different SHA-256 hashes despite identical size be
 | Release signing via `KEYSTORE_BASE64` etc. | `COMPLETE` (code path in `app/build.gradle.kts` and `release.yml`) | Unsigned release build `VERIFIED` (`52600014490`) | Signed release execution `BLOCKED` (repository has no `KEYSTORE_BASE64`/`KEYSTORE_PASSWORD`/`KEY_ALIAS`/`KEY_PASSWORD` secrets configured) | Without secrets, build emits warning and produces `app-release-unsigned.apk` (not installable) |
 | GitHub Actions workflows (`android-ci.yml`, `debug-apk.yml`, `release.yml`) | `COMPLETE` | `VERIFIED` (all three green on `ce92007`) | Tag-triggered release (`push` of `v*` tag) not exercised (`BLOCKED` by choice to avoid publishing unintended tags; `workflow_dispatch` verified) | JDK 17 Temurin, wrapper validation, `aapt` package check, artifact upload |
 | 10 required Markdown documentation files | `COMPLETE` | Present in repository root | N/A | No emoji in docs |
-| JVM unit tests (5 suites, 33 tests) | `COMPLETE` | `VERIFIED` (debug and release) | N/A | JUnit 4 + MockK |
+| JVM unit tests (5 suites, 33 tests on `ce92007`; 6 suites, 38 tests on `b538d8b`) | `COMPLETE` | `VERIFIED` (debug on `b538d8b`; debug and release on `ce92007`) | N/A | JUnit 4 + MockK; `LocaleResolverTest` (5 tests) added with crash fix |
 | Instrumented Android UI / Espresso / Compose UI tests on emulator or device | `NOT IMPLEMENTED` | Not run | Not run | Requires Android runtime; documented in `TESTING.md` |
 
 ## 3. Known limitations and honest boundaries
@@ -100,3 +100,29 @@ The two debug APKs above have different SHA-256 hashes despite identical size be
 4. GitHub-hosted debug builds use ephemeral per-job debug keystores. The in-app updater's certificate-match check (by design, to prevent installing untrusted APKs) rejects debug APKs from other workflow jobs unless signed with a persistent key. Manual installation of a new debug APK over an older debug APK with a different certificate requires uninstalling the old one first (Android signature rule; app data is removed by Android on uninstall).
 5. Accessibility and MediaProjection features are deliberately restricted by Android platform rules and user consent dialogs; Phone Action does not bypass them, does not read password fields, and does not perform arbitrary UI clicks or text injection.
 6. 91 non-fatal lint warnings remain (itemized above); 0 lint errors exist under `abortOnError = true`.
+
+## 4. On-device crash investigation and fix (Samsung `SM-X216B`, Android 16)
+
+User reported immediate startup crashes on a real tablet. Connecting over wireless ADB (using `termux-adb`; pairing on mDNS-discovered `_adb-tls-pairing` port `41209` and connecting on `_adb-tls-connect` port `42435`) revealed the exact runtime failure in `logcat -b crash` and `dumpsys activity exit-info`:
+
+```
+java.lang.IllegalStateException: Expected an activity context for creating a HiltViewModelFactory but instead found: android.app.ContextImpl@62a65f8
+    at androidx.hilt.navigation.HiltViewModelFactory.create(HiltNavBackStackEntry.kt:70)
+    at androidx.hilt.navigation.compose.HiltViewModelKt.createHiltViewModelFactory(HiltViewModel.kt:95)
+    at me.phone.action.ui.navigation.PhoneActionNavHostKt.PhoneActionNavHost(PhoneActionNavHost.kt:325)
+```
+
+Root cause: `hilt-navigation-compose:1.2.0` always wraps the factory with `HiltViewModelFactory(context = LocalContext.current, ...)` which requires `ComponentActivity` (unwrapping `ContextWrapper`s). `MainActivity` had overridden `LocalContext` with `baseContext.createConfigurationContext(config)`, which returns a raw `android.app.ContextImpl` (not a `ContextWrapper`). The app crashed on first composition before showing any UI (all JVM tests and lint passed because Compose runtime behavior on a device was never executed).
+
+Fix in commit `b538d8b1020374023955e1b4b32e95cdaac76d61`:
+- `LocalContext` stays `MainActivity` (`ComponentActivity`); no `ContextImpl` override.
+- Locale applied in `attachBaseContext` via `LocalizedResourcesContext` (`ContextWrapper` overriding `getResources()`) reading a synchronous SharedPreferences mirror of `languageTag` maintained by `SettingsDataStore`.
+- `LocalConfiguration` and `LayoutDirection` also provided; `recreate()` on language change (guarded with `rememberSaveable`).
+- Persistent debug-only `app/debug.keystore` configured so CI debug builds share one signing certificate (`SHA-256 5503d36c...b3de`) and can be upgraded in place.
+
+Verification of commit `b538d8b`:
+- `android-ci.yml` run `52603860543`: `VERIFIED` success — 38 unit tests (6 suites, 0 failures/errors/skipped in XML), `lintDebug` 0 errors / 91 warnings (`abortOnError = true`), `aapt` `me.phone.action`.
+- `debug-apk.yml` run `52603860701`: `VERIFIED` success — `1.0.9-debug` (`versionCode` 9), SHA-256 `16a3192e9615234697ac1b3a496a4d4c1538b2230c6bee32d390ae2db77dfe9b`, size 20,116,399 bytes, signed with the new debug key (`apksigner verify --print-certs` verified).
+- Installed on the connected tablet via ADB with explicit user permission (uninstalled old ephemeral-key build once due to signature change). `MainActivity` launched and stayed running, `logcat -b crash` stayed empty (0 bytes), and UI Automator showed Arabic Setup Wizard in RTL (`VERIFIED`).
+- User subsequently used the app on the tablet: reached wizard step 3 (`أذونات الهاتف`) and granted microphone, notifications, and overlay permissions inside the app (all displayed `ممنوح` in a UI Automator snapshot), with zero crashes (`VERIFIED`).
+- A later background process kill was logged by Android as `reason=3 (LOW_MEMORY)` with `importance=400` (cached background cleanup under system memory pressure, not an app crash).

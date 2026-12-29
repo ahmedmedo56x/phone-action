@@ -10,7 +10,18 @@
 
 1. Never delete the existing `Phone-Action.apk` before a replacement has been downloaded, verified, written, and verified again.
 2. Never delete or modify unrelated files in `/storage/emulated/0/Download`.
-3. Never silently install an APK. Installation always opens Android's system package installer via `Intent.ACTION_VIEW` with a FileProvider URI (`FLAG_GRANT_READ_URI_PERMISSION`).
+3. The app itself never silently installs an APK: in-app installation always opens Android's system package installer via `Intent.ACTION_VIEW` with a FileProvider URI (`FLAG_GRANT_READ_URI_PERMISSION`). Direct `adb install` from a developer/Termux shell is only done with explicit user permission for that installation.
+
+## Latest delivered APK
+
+- Build: debug (`debug-apk.yml`), `versionName = 1.0.9-debug`, `versionCode = 9`
+- Source commit: `b538d8b1020374023955e1b4b32e95cdaac76d61` (includes the startup crash fix described in `IMPLEMENTATION_STATUS.md`)
+- CI run: `52603860701` (`debug-apk.yml`, success); companion `android-ci.yml` run `52603860543` (success, 38 unit tests passing, `lintDebug` 0 errors with `abortOnError = true`)
+- SHA-256: `16a3192e9615234697ac1b3a496a4d4c1538b2230c6bee32d390ae2db77dfe9b` (matched CI `sha256sum` log, local staged hash, temporary Download copy hash, and final renamed file hash)
+- Size: `20,116,399` bytes; package verified `me.phone.action` via CI `aapt`
+- Signed with the committed debug-only key (`app/debug.keystore`, SHA-256 certificate digest `5503d36c99f8d2038e11d942646c183154282d3074c2c96a4d83b55a49c1b3de`)
+- Installed on `/storage/emulated/0/Download/Phone-Action.apk` by atomic replacement; the previous APK (`1.0.8-debug`) was backed up outside Download first, and Download's file count stayed unchanged.
+- Also installed on the connected Samsung tablet (`SM-X216B`) via ADB with explicit user permission (one-time uninstall of the older ephemeral-key `1.0.8-debug` build because its signature differed from the new persistent debug key). Launched on the tablet without crashing; crash buffer remained empty.
 4. Verify package identity (`me.phone.action`) before accepting any APK as a Phone Action update.
 5. Verify signing certificate compatibility before replacing an installed build. If signatures differ, report the mismatch and keep the existing installation and existing APK intact.
 

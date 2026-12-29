@@ -28,7 +28,7 @@ CommandInterpreter          AiCoordinator -> AiProvider (OpenAI / Gemini / Anthr
 
 ## Package layout (`me.phone.action`)
 
-- `MainActivity.kt`: single `ComponentActivity`, Hilt entry point, collects theme/language preferences, provides localized configuration context and `LayoutDirection` (`Rtl` for Arabic), handles `MediaProjection` activity-result launcher and `phoneaction://` deep links.
+- `MainActivity.kt`: single `ComponentActivity`, Hilt entry point, collects theme/language preferences, applies locale via `attachBaseContext` (`LocalizedResourcesContext`, a `ContextWrapper` that overrides `getResources()`) while keeping `LocalContext` as the Activity itself, provides localized `LocalConfiguration` and `LayoutDirection` (`Rtl` for Arabic), recreates itself when `languageTag` changes, and handles the `MediaProjection` activity-result launcher and `phoneaction://` deep links.
 - `PhoneActionApplication.kt`: `@HiltAndroidApp` application class.
 - `di/AppModule.kt`: Hilt singleton bindings for DataStore, CredentialStore, Room database and DAOs, repositories, OkHttp, AI coordinator, permission manager, execution engine, speech/TTS controllers, orchestrator, and APK update manager.
 
@@ -83,4 +83,8 @@ CommandInterpreter          AiCoordinator -> AiProvider (OpenAI / Gemini / Anthr
 
 ## Localization and RTL
 
-`values/strings.xml` (English) and `values-ar/strings.xml` (Arabic) contain the same key set. `MainActivity` builds a localized `Configuration` from `AppPreferences.languageTag` (`system`, `en`, `ar`), overrides `LocalContext` and `LocalConfiguration`, and provides `LayoutDirection.Rtl` when the locale is Arabic.
+`values/strings.xml` (English) and `values-ar/strings.xml` (Arabic) contain the same key set. `LocaleResolver` maps `AppPreferences.languageTag` (`system`, `en`, `ar`) to a `Locale`.
+
+Two invariants are enforced so localization and Hilt work together:
+1. `LocalContext` is never replaced with the raw result of `Context.createConfigurationContext()` (which returns an `android.app.ContextImpl` and causes `HiltViewModelFactory` to throw `IllegalStateException: Expected an activity context`). `LocalContext` remains `MainActivity` (`ComponentActivity`).
+2. Locale resources are applied on the Activity's base context in `attachBaseContext` using `LocalizedResourcesContext` (`ContextWrapper` overriding `getResources()`). `SettingsDataStore` maintains a synchronous SharedPreferences mirror (`phone_action_ui_locale`) of `languageTag` so `attachBaseContext` can read it before asynchronous DataStore emits. Compose's `stringResource` reads `LocalContext.current.resources`, so strings, `context.getString`, `LocalConfiguration`, and `LayoutDirection` all resolve consistently in Arabic (RTL) and English (LTR). Changing language in Settings triggers `Activity.recreate()` (guarded by `rememberSaveable` against initial-composition recreation loops).
