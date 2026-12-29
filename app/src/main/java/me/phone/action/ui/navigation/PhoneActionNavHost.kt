@@ -158,7 +158,7 @@ fun PhoneActionNavHost(
                         )
                     }
                 }
-                MainContentColumn(vm, emergencyActive, onRequestScreenCapture, navController, onOpenSetup = { userRequestedSetup = true; navigateTo(Routes.SETUP) })
+                MainContentColumn(vm, emergencyActive, onRequestScreenCapture, navController, onOpenSetup = { userRequestedSetup = true; navigateTo(Routes.SETUP) }, startDestination)
             }
         } else {
             Scaffold(
@@ -190,7 +190,7 @@ fun PhoneActionNavHost(
                 }
             ) { padding ->
                 Box(Modifier.padding(padding)) {
-                    MainContentColumn(vm, emergencyActive, onRequestScreenCapture, navController, onOpenSetup = { userRequestedSetup = true; navigateTo(Routes.SETUP) })
+                    MainContentColumn(vm, emergencyActive, onRequestScreenCapture, navController, onOpenSetup = { userRequestedSetup = true; navigateTo(Routes.SETUP) }, startDestination)
                 }
             }
         }
@@ -225,7 +225,8 @@ private fun MainContentColumn(
     emergencyActive: Boolean,
     onRequestScreenCapture: () -> Unit,
     navController: androidx.navigation.NavHostController,
-    onOpenSetup: () -> Unit
+    onOpenSetup: () -> Unit,
+    startDestination: String
 ) {
     Column(Modifier.fillMaxSize()) {
         if (emergencyActive) {
