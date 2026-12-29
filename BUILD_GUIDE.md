@@ -74,7 +74,11 @@ keytool -genkeypair -v \
 
 Keep the keystore file and passwords safe and never commit them to git. All builds that update the same installed package must share the same signing key (debug builds use the standard Android debug key generated on the build machine; for consistent in-place updates from CI artifacts, use debug builds from the same persistent CI runner or release builds signed with your release key).
 
-Note on CI debug signing and updates: GitHub-hosted runners are ephemeral, so each runner generates a fresh debug keystore unless persisted. That means a debug APK built on one GitHub run may have a different signing certificate than a debug APK built on a later run. Android will refuse to install the newer debug APK over an older debug APK signed with a different key, and `ApkUpdateManager` explicitly detects this via signing-certificate verification and reports it instead of replacing a mismatched APK. For repeatable over-the-air updates on one device, configure release signing secrets and build signed release APKs (or uninstall the previous debug build before installing a newly signed debug build).
+Note on debug signing and updates: CI debug builds (`android-ci.yml` and `debug-apk.yml`) are signed with a committed debug-only key (`app/debug.keystore`, alias `androiddebugkey`, standard password `android`). It is intentionally public and used for debug builds only; release builds never use it. Because the debug certificate is stable across workflow runs, a debug APK from a newer CI run can be installed over an older debug APK signed with this key without uninstalling, and the in-app updater's certificate-match check accepts it.
+
+Older debug APKs built before commit of `app/debug.keystore` were signed with a runner's ephemeral `~/.android/debug.keystore`. Those older builds have a different signing certificate: Android will refuse to install a new debug APK over them until you uninstall the old build once (which clears its app data).
+
+Release signing is separate and uses only the `KEYSTORE_BASE64` / `KEYSTORE_PASSWORD` / `KEY_ALIAS` / `KEY_PASSWORD` repository secrets.
 
 ## Verifying an APK manually
 

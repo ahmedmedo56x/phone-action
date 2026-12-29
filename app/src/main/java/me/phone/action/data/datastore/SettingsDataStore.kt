@@ -21,6 +21,17 @@ private val Context.settingsDataStore: DataStore<Preferences> by preferencesData
 
 class SettingsDataStore(private val context: Context) {
 
+    companion object {
+        /**
+         * Synchronous mirror of language_tag so MainActivity.attachBaseContext can apply the
+         * locale before DataStore can emit asynchronously. DataStore remains the source of truth.
+         */
+        const val LOCALE_MIRROR_PREFS = "phone_action_ui_locale"
+        const val KEY_LANGUAGE_TAG_MIRROR = "language_tag"
+    }
+
+    private val localeMirror = context.getSharedPreferences(LOCALE_MIRROR_PREFS, Context.MODE_PRIVATE)
+
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val LANGUAGE_TAG = stringPreferencesKey("language_tag")
@@ -118,6 +129,7 @@ class SettingsDataStore(private val context: Context) {
             p[Keys.GITHUB_REPO] = updated.githubRepo
             p[Keys.GITHUB_WORKFLOW_ID] = updated.githubWorkflowId
         }
+        localeMirror.edit().putString(KEY_LANGUAGE_TAG_MIRROR, updated.languageTag).apply()
     }
 
     suspend fun updateSetup(transform: (SetupProgress) -> SetupProgress) {

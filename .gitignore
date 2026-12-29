@@ -11,6 +11,8 @@ local.properties
 app/build/
 *.jks
 *.keystore
+# Public debug-only key so GitHub Actions debug builds share one certificate for in-place updates.
+!app/debug.keystore
 keystore.properties
 .kotlin/
 dist/

@@ -30,6 +30,19 @@ android {
         buildConfigField("String", "GIT_COMMIT", "\"$gitSha\"")
     }
 
+    // Persistent debug-only key so GitHub-hosted debug APKs can update in place and pass the
+    // in-app certificate check. Never used for release signing.
+    val sharedDebugKeystore = file("debug.keystore")
+    if (sharedDebugKeystore.exists()) {
+        signingConfigs.getByName("debug") {
+            storeFile = sharedDebugKeystore
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+            storeType = "PKCS12"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false

@@ -5,36 +5,53 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.content.res.Configuration
+import android.content.res.Resources
 import android.media.projection.MediaProjectionManager
-import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import me.phone.action.core.execution.TaskOrchestrator
-import me.phone.action.data.datastore.SettingsDataStore
+import me.phone.action.core.locale.LocaleResolver
 import me.phone.action.data.datastore.CredentialStore
+import me.phone.action.data.datastore.SettingsDataStore
+import me.phone.action.data.model.AppPreferences
 import me.phone.action.service.ScreenCaptureService
 import me.phone.action.service.ScreenCaptureState
 import me.phone.action.ui.navigation.PhoneActionNavHost
 import me.phone.action.ui.theme.PhoneActionTheme
 import java.util.Locale
 import javax.inject.Inject
+
+/**
+ * Wraps the Activity base context without being a plain ContextImpl so:
+ * 1. Hilt's HiltViewModelFactory unwraps ContextWrapper.baseContext and finds ComponentActivity.
+ * 2. Compose stringResource (which reads LocalContext.current.resources) gets localized strings.
+ */
+class LocalizedResourcesContext(
+    base: Context,
+    private val localizedConfig: Configuration
+) : ContextWrapper(base) {
+    private val localizedResources: Resources by lazy {
+        base.createConfigurationContext(localizedConfig).resources
+    }
+
+    override fun getResources(): Resources = localizedResources
+}
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -70,38 +87,48 @@ class MainActivity : ComponentActivity() {
 
     private val deepLinkRoute = mutableStateOf<String?>(null)
 
+    override fun attachBaseContext(newBase: Context) {
+        val tag = newBase.getSharedPreferences(
+            SettingsDataStore.LOCALE_MIRROR_PREFS,
+            Context.MODE_PRIVATE
+        ).getString(SettingsDataStore.KEY_LANGUAGE_TAG_MIRROR, LocaleResolver.SYSTEM)
+
+        val systemLocale = newBase.resources.configuration.locales.get(0) ?: Locale.getDefault()
+        val overrideLocale = LocaleResolver.overrideForTag(tag)
+        if (overrideLocale != null) {
+            Locale.setDefault(overrideLocale)
+            val config = Configuration(newBase.resources.configuration).apply { setLocale(overrideLocale) }
+            super.attachBaseContext(LocalizedResourcesContext(newBase, config))
+        } else {
+            Locale.setDefault(systemLocale)
+            super.attachBaseContext(newBase)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         handleDeepLink(intent)
 
         setContent {
-            val prefs by settings.preferencesFlow.collectAsState(initial = me.phone.action.data.model.AppPreferences())
+            val prefs by settings.preferencesFlow.collectAsState(initial = AppPreferences())
             val darkTheme = when (prefs.themeMode) {
                 "dark" -> true
                 "light" -> false
                 else -> isSystemInDarkTheme()
             }
 
-            val baseContext = androidx.compose.ui.platform.LocalContext.current
-            val locale = when (prefs.languageTag) {
-                "en" -> Locale("en")
-                "ar" -> Locale("ar")
-                else -> Locale.getDefault()
-            }
-            val localizedContext = androidx.compose.runtime.remember(baseContext, prefs.languageTag) {
-                val config = Configuration(baseContext.resources.configuration)
-                config.setLocale(locale)
-                baseContext.createConfigurationContext(config)
-            }
-            val configuration = androidx.compose.runtime.remember(localizedContext) {
-                Configuration(localizedContext.resources.configuration)
-            }
-            val isRtl = locale.language == "ar"
+            val currentConfig = LocalConfiguration.current
+            val locale = LocaleResolver.effectiveLocale(
+                prefs.languageTag,
+                currentConfig.locales.get(0) ?: Locale.getDefault()
+            )
+            val isRtl = locale.language == LocaleResolver.ARABIC
+            val configuration = Configuration(currentConfig).apply { setLocale(locale) }
 
+            // Keep LocalContext as this Activity so HiltViewModelFactory finds a ComponentActivity.
             CompositionLocalProvider(
-                androidx.compose.ui.platform.LocalContext provides localizedContext,
-                androidx.compose.ui.platform.LocalConfiguration provides configuration,
+                LocalConfiguration provides configuration,
                 LocalLayoutDirection provides if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
             ) {
                 PhoneActionTheme(darkTheme = darkTheme) {
@@ -109,6 +136,15 @@ class MainActivity : ComponentActivity() {
                         initialDeepLink = deepLinkRoute.value,
                         onRequestScreenCapture = { requestScreenCaptureConsent() }
                     )
+                }
+            }
+
+            var lastAppliedLanguageTag by rememberSaveable { mutableStateOf<String?>(null) }
+            LaunchedEffect(prefs.languageTag) {
+                val previous = lastAppliedLanguageTag
+                lastAppliedLanguageTag = prefs.languageTag
+                if (previous != null && previous != prefs.languageTag) {
+                    recreate()
                 }
             }
         }
@@ -128,13 +164,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         super.onPause()
-        // Safety: never leave continuous microphone open in background unless explicitly continuous & permitted
     }
 
     override fun onDestroy() {
-        if (isFinishing) {
-            // Do not kill singleton services (floating) on rotation.
-        }
         super.onDestroy()
     }
 }
