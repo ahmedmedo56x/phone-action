@@ -35,7 +35,7 @@ Phone Action executes real, allowlisted Android actions (opening apps and settin
 
 ## Safety model
 
-1. Allowlisted execution only: `ActionType` enumerates the 19 supported action types. AI output is parsed strictly against this allowlist; unknown action names (such as shell execution or arbitrary code) are discarded and never run.
+1. Allowlisted execution only: `ActionType` defines 18 action types (15 device action types plus `RUN_ROUTINE`, `ANSWER_QUESTION`, and `SCREEN_HELP` orchestration types). AI output is parsed strictly against the executable action allowlist; unknown action names (such as shell execution or arbitrary code) are discarded and never run.
 2. No shell execution: the app never executes `sh`, `su`, shell scripts, or downloaded executable code.
 3. Confirmation gates: sensitive actions (opening external URLs, message drafts, and any action flagged by settings) go through a confirmation dialog (`GlobalConfirmationDialog`) before execution. App-launch confirmation is optional in Security settings.
 4. Message preparation does not send: `PREPARE_MESSAGE` opens an SMS composer or Android share sheet pre-filled with text. The user must press Send in the messaging app.
