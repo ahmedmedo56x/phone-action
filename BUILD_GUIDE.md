@@ -58,7 +58,7 @@ export SIGNING_KEY_ALIAS=...
 export SIGNING_KEY_PASSWORD=...
 ./gradlew assembleRelease
 ```
-Output: `app/build/outputs/apk/release/app-release.apk`.
+Output when signed: `app/build/outputs/apk/release/app-release.apk`. Output when signing variables are absent: `app/build/outputs/apk/release/app-release-unsigned.apk`. The `release.yml` workflow handles both filenames and stages the verified file as `dist/Phone-Action.apk` (an unsigned release APK cannot be installed by Android until it is signed).
 
 If those environment variables are absent, `assembleRelease` produces an **unsigned** APK. Android cannot install an unsigned APK.
 

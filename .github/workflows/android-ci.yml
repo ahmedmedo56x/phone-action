@@ -79,8 +79,8 @@ jobs:
           test -s "$APK_PATH" || { echo "Debug APK is empty"; exit 1; }
           AAPT=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt | sort -V | tail -n 1)
           BADGING=$("$AAPT" dump badging "$APK_PATH")
-          echo "$BADGING" | head -n 3
-          echo "$BADGING" | grep -q "package: name='me.phone.action'" || { echo "Unexpected package name"; exit 1; }
+          head -n 3 <<< "$BADGING"
+          grep -q "package: name='me.phone.action'" <<< "$BADGING" || { echo "Unexpected package name"; exit 1; }
           mkdir -p dist
           cp "$APK_PATH" dist/Phone-Action.apk
           sha256sum dist/Phone-Action.apk

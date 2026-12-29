@@ -67,6 +67,17 @@ jobs:
       - name: Run release unit tests and lint
         run: ./gradlew testReleaseUnitTest lintRelease --stacktrace --no-daemon
 
+      - name: Upload release test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-test-reports
+          path: |
+            app/build/reports/tests/testReleaseUnitTest/
+            app/build/test-results/testReleaseUnitTest/
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Assemble release APK
         env:
           APP_VERSION_CODE: ${{ github.run_number }}
@@ -75,11 +86,23 @@ jobs:
 
       - name: Verify and stage release APK
         run: |
-          APK_PATH="app/build/outputs/apk/release/app-release.apk"
-          test -s "$APK_PATH" || { echo "Release APK missing or empty"; exit 1; }
+          SIGNED_APK="app/build/outputs/apk/release/app-release.apk"
+          UNSIGNED_APK="app/build/outputs/apk/release/app-release-unsigned.apk"
+          if [ -s "$SIGNED_APK" ]; then
+            APK_PATH="$SIGNED_APK"
+            echo "Using signed release APK: $APK_PATH"
+          elif [ -s "$UNSIGNED_APK" ]; then
+            APK_PATH="$UNSIGNED_APK"
+            echo "::warning::Using unsigned release APK ($APK_PATH). Configure signing secrets for an installable release."
+          else
+            ls -la app/build/outputs/apk/release/ || true
+            echo "Release APK missing or empty"
+            exit 1
+          fi
           AAPT=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt | sort -V | tail -n 1)
-          "$AAPT" dump badging "$APK_PATH" | head -n 4
-          "$AAPT" dump badging "$APK_PATH" | grep -q "package: name='me.phone.action'" || { echo "Package must be me.phone.action"; exit 1; }
+          BADGING=$("$AAPT" dump badging "$APK_PATH")
+          head -n 3 <<< "$BADGING"
+          grep -q "package: name='me.phone.action'" <<< "$BADGING" || { echo "Package must be me.phone.action"; exit 1; }
           mkdir -p dist
           cp "$APK_PATH" dist/Phone-Action.apk
           sha256sum dist/Phone-Action.apk

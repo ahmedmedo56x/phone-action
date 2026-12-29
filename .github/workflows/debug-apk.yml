@@ -51,8 +51,9 @@ jobs:
           APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK_PATH" || { echo "Expected APK not found or empty"; exit 1; }
           AAPT=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt | sort -V | tail -n 1)
-          "$AAPT" dump badging "$APK_PATH" | head -n 4
-          "$AAPT" dump badging "$APK_PATH" | grep -q "package: name='me.phone.action'" || { echo "Package must be me.phone.action"; exit 1; }
+          BADGING=$("$AAPT" dump badging "$APK_PATH")
+          head -n 3 <<< "$BADGING"
+          grep -q "package: name='me.phone.action'" <<< "$BADGING" || { echo "Package must be me.phone.action"; exit 1; }
           mkdir -p dist
           cp "$APK_PATH" dist/Phone-Action.apk
           sha256sum dist/Phone-Action.apk
