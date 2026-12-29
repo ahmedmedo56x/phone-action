@@ -75,6 +75,8 @@ jobs:
           path: |
             app/build/reports/tests/testReleaseUnitTest/
             app/build/test-results/testReleaseUnitTest/
+            app/build/reports/lint-results-release.html
+            app/build/reports/lint-results-release.xml
           if-no-files-found: warn
           retention-days: 7
 

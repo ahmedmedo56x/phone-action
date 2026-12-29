@@ -310,8 +310,7 @@ object CommandInterpreter {
     private fun resolveApp(query: String): String? {
         val lower = query.lowercase().trim()
         commonApps[lower]?.let { pkg ->
-            if (pkg == "gallery") return null
-        if (pkg == "spotify_music_fallback") return "com.spotify.music"
+            if (pkg == "spotify_music_fallback") return "com.spotify.music"
             return pkg
         }
         for ((k, v) in commonApps) {

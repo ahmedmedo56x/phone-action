@@ -101,4 +101,20 @@ class CommandInterpreterTest {
         val plan = CommandInterpreter.interpret("what's on my screen")
         assertEquals(CommandInterpreter.Kind.SCREEN_HELP, plan.kind)
     }
+
+    @Test
+    fun `special app sentinels map to execution package keys`() {
+        val gallery = CommandInterpreter.interpret("Open gallery").actions.single()
+        assertEquals(ActionType.OPEN_APP, gallery.type)
+        assertEquals("gallery", gallery.parameters["package"])
+
+        val galleryAr = CommandInterpreter.interpret("افتح معرض").actions.single()
+        assertEquals("gallery", galleryAr.parameters["package"])
+
+        val files = CommandInterpreter.interpret("Open files").actions.single()
+        assertEquals("files", files.parameters["package"])
+
+        val camera = CommandInterpreter.interpret("Open camera").actions.single()
+        assertEquals("android.media.action.IMAGE_CAPTURE", camera.parameters["package"])
+    }
 }

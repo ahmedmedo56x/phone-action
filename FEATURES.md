@@ -61,14 +61,15 @@ Persistence: `SetupProgress` (current step, visited steps, per-step booleans, co
 
 Two explicit, user-initiated modes:
 
-1. Screenshot vision (`explainScreen` with vision):
-   - Launches Android's system `MediaProjection` consent dialog.
-   - Starts `ScreenCaptureService` (foreground service of type `mediaProjection`), captures one JPEG frame in memory, converts to base64, and sends it to the active cloud AI provider's vision endpoint with the user's question.
-   - Screenshots are not saved to disk. Sending screen pixels to OpenAI/Gemini/Anthropic requires a configured cloud API key.
-2. Accessibility text summary (`readCurrentScreen`):
-   - Uses the accessibility service only after the user enables it in Android Accessibility settings and taps the read action.
+1. Screenshot vision (`MainViewModel.explainScreen(question, useImage = true)`):
+   - User taps "Capture screen" which launches Android's system `MediaProjection` consent dialog via `MainActivity`.
+   - `ScreenCaptureService` (foreground service of type `mediaProjection`) captures one JPEG frame in memory and stores it base64-encoded in `ScreenCaptureState` (not written to disk).
+   - Tapping Explain sends that captured frame to the active cloud AI provider's vision endpoint with the user's question.
+   - Sending screen pixels to OpenAI/Gemini/Anthropic requires a configured cloud API key; in Local mode without a key the app states this clearly.
+2. Accessibility text mode (`MainViewModel.explainScreen(question, useImage = false)`):
+   - Calls `PhoneActionAccessibilityService.readCurrentScreen()` after the user enables the service in Android Accessibility settings.
    - Traverses visible text nodes, skipping password/sensitive fields (and counting excluded nodes).
-   - Summarizes locally on-device, or sends text to AI if requested.
+   - Sends text context to the configured cloud AI provider if one is selected with an API key, and otherwise (or if the AI request fails, with an explicit notice) presents an on-device summary of visible text items and app package.
 
 ## 7. Automation routines
 

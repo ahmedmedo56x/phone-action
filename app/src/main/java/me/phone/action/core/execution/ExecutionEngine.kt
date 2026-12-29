@@ -212,6 +212,13 @@ class ExecutionEngine(
                 val (ok, err) = safeStartActivity(Intent(Intent.ACTION_VIEW, Uri.parse("content://media/internal/images/media")), "Cannot open gallery")
                 return if (ok) request.withStatus(ActionStatus.SUCCEEDED, "Gallery opened.") else request.withStatus(ActionStatus.FAILED, error = err)
             }
+            "files" -> {
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("*/*")
+                val (ok, err) = safeStartActivity(intent, "Cannot open files")
+                return if (ok) request.withStatus(ActionStatus.SUCCEEDED, "File picker opened.") else request.withStatus(ActionStatus.FAILED, error = err)
+            }
         }
 
         val explicitPkg = params["package"]

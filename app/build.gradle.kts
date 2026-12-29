@@ -75,7 +75,7 @@ android {
         unitTests.isReturnDefaultValues = true
     }
     lint {
-        abortOnError = false
+        abortOnError = true
         checkReleaseBuilds = true
         warningsAsErrors = false
         checkDependencies = false

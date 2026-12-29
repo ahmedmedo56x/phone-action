@@ -431,6 +431,7 @@ class ApkUpdateManager(
         }
     }
 
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.Q)
     private fun deliverViaMediaStore(sourceApk: File, verification: ApkVerification): UpdateStatus {
         val resolver = context.contentResolver
         val collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
@@ -513,6 +514,7 @@ class ApkUpdateManager(
         }
     }
 
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.Q)
     private fun cleanVerifiedOldManagedApks(excludeUri: Uri) {
         val resolver = context.contentResolver
         val collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
