@@ -69,6 +69,12 @@ fun PhoneActionNavHost(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route ?: Routes.HOME
 
+    // Determine the NavHost start destination: an explicit deep link wins,
+    // otherwise the setup wizard is forced while setup is incomplete.
+    val startDestination = remember(initialDeepLink) {
+        Routes.normalize(initialDeepLink) ?: (if (!setupProgress.completed) Routes.SETUP else Routes.HOME)
+    }
+
     fun navigateTo(route: String) {
         navController.navigate(route) {
             popUpTo(navController.graph.findStartDestination().id) { saveState = true }
@@ -80,6 +86,7 @@ fun PhoneActionNavHost(
     // Handle setup gating once DataStore emits setup state
     LaunchedEffect(setupProgress.completed, userRequestedSetup) {
         val current = navController.currentDestination?.route
+        if (current == null) return@LaunchedEffect
         if (!setupProgress.completed && current != Routes.SETUP) {
             navController.navigate(Routes.SETUP) { popUpTo(0) { inclusive = true } }
         } else if (setupProgress.completed && current == Routes.SETUP && !userRequestedSetup) {
@@ -92,8 +99,10 @@ fun PhoneActionNavHost(
         val normalized = Routes.normalize(initialDeepLink)
         if (normalized != null) {
             userRequestedSetup = normalized == Routes.SETUP
-            navController.navigate(normalized) {
-                launchSingleTop = true
+            if (navController.currentDestination?.route != null) {
+                navController.navigate(normalized) {
+                    launchSingleTop = true
+                }
             }
         }
     }
@@ -237,7 +246,7 @@ private fun MainContentColumn(
                 }
             }
         }
-        PhoneActionGraph(vm, navController, onRequestScreenCapture, onOpenSetup)
+        PhoneActionGraph(vm, navController, onRequestScreenCapture, onOpenSetup, startDestination)
     }
 }
 
@@ -246,9 +255,10 @@ private fun PhoneActionGraph(
     vm: MainViewModel,
     navController: androidx.navigation.NavHostController,
     onRequestScreenCapture: () -> Unit,
-    onOpenSetup: () -> Unit
+    onOpenSetup: () -> Unit,
+    startDestination: String
 ) {
-    NavHost(navController = navController, startDestination = Routes.HOME, modifier = Modifier.fillMaxSize()) {
+    NavHost(navController = navController, startDestination = startDestination, modifier = Modifier.fillMaxSize()) {
         composable(Routes.HOME) {
             HomeScreen(
                 vm = vm,
