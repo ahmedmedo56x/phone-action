@@ -126,3 +126,27 @@ Verification of commit `b538d8b`:
 - Installed on the connected tablet via ADB with explicit user permission (uninstalled old ephemeral-key build once due to signature change). `MainActivity` launched and stayed running, `logcat -b crash` stayed empty (0 bytes), and UI Automator showed Arabic Setup Wizard in RTL (`VERIFIED`).
 - User subsequently used the app on the tablet: reached wizard step 3 (`أذونات الهاتف`) and granted microphone, notifications, and overlay permissions inside the app (all displayed `ممنوح` in a UI Automator snapshot), with zero crashes (`VERIFIED`).
 - A later background process kill was logged by Android as `reason=3 (LOW_MEMORY)` with `importance=400` (cached background cleanup under system memory pressure, not an app crash).
+
+### Second crash (found after reinstall): navigation before NavHost graph set
+
+A second crash was reproduced on the tablet after the first fix. `logcat -b crash` and `dumpsys activity exit-info` showed:
+
+```
+java.lang.IllegalArgumentException: Cannot navigate to setup. Navigation graph has not been set for NavController androidx.navigation.NavHostController@e839dcc.
+    at androidx.navigation.NavController.navigate(NavController.kt:2423)
+    at me.phone.action.ui.navigation.PhoneActionNavHostKt$PhoneActionNavHost$2$1.invokeSuspend(PhoneActionNavHost.kt:84)
+```
+
+Root cause: the setup-gating `LaunchedEffect` could run before `NavHost` finished setting the navigation graph, so `navController.navigate(...)` threw `IllegalArgumentException` and crashed the process (`reason=4 APP CRASH`). The same race could affect the `phoneaction://` deep-link navigation effect.
+
+Fix (commit `abd54f2...`):
+- The setup-gating effect now returns early when `navController.currentDestination == null` (graph not set yet).
+- The deep-link effect only navigates when the current destination route is available.
+- The `NavHost` `startDestination` is now computed in `PhoneActionNavHost`: an explicit deep link wins; otherwise the Setup Wizard is the start destination while setup is incomplete, and `HOME` once setup is complete. `PhoneActionGraph` receives this `startDestination` (passed through `MainContentColumn`).
+
+Verification of commit `abd54f2`:
+- `android-ci.yml` run `52609458713`: `VERIFIED` success — 38 unit tests (6 suites, 0 failures/errors/skipped in XML), `lintDebug` 0 errors / 91 warnings (`abortOnError = true`), `aapt` `me.phone.action`.
+- `debug-apk.yml` run `52609458779`: `VERIFIED` success — `1.0.12-debug` (`versionCode` 12), SHA-256 `d3a89c8843957eeffa194f5d3913be4593ba3879f8c4e767302717e168093e6b`, size 20,116,403 bytes.
+- The corrected build could not be installed on the tablet in this environment: the tablet's storage was reported as full (0 available), so `adb install -r` failed with `Requested internal only, but not enough space`. The `1.0.9-debug` build was uninstalled to attempt the update; no replacement was installed. This limitation is environmental (storage), not an app defect.
+
+Remaining device-blocked items (unchanged): live speech recognition/TTS output, MediaProjection screenshot vision, cloud AI HTTP with user API keys, accessibility node reads (service not yet enabled for `me.phone.action` on the tablet), and on-device verification of the setup-gating fix (blocked by storage).

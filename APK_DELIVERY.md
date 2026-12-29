@@ -14,14 +14,15 @@
 
 ## Latest delivered APK
 
-- Build: debug (`debug-apk.yml`), `versionName = 1.0.9-debug`, `versionCode = 9`
-- Source commit: `b538d8b1020374023955e1b4b32e95cdaac76d61` (includes the startup crash fix described in `IMPLEMENTATION_STATUS.md`)
-- CI run: `52603860701` (`debug-apk.yml`, success); companion `android-ci.yml` run `52603860543` (success, 38 unit tests passing, `lintDebug` 0 errors with `abortOnError = true`)
-- SHA-256: `16a3192e9615234697ac1b3a496a4d4c1538b2230c6bee32d390ae2db77dfe9b` (matched CI `sha256sum` log, local staged hash, temporary Download copy hash, and final renamed file hash)
-- Size: `20,116,399` bytes; package verified `me.phone.action` via CI `aapt`
+- Build: debug (`debug-apk.yml`), `versionName = 1.0.12-debug`, `versionCode = 12`
+- Source commit: `abd54f2` (includes the startup crash fix and the setup-gating navigation race fix; see `IMPLEMENTATION_STATUS.md`)
+- CI run: `52609458779` (`debug-apk.yml`, success); companion `android-ci.yml` run `52609458713` (success, 38 unit tests passing, `lintDebug` 0 errors with `abortOnError = true`)
+- SHA-256: `d3a89c8843957eeffa194f5d3913be4593ba3879f8c4e767302717e168093e6b` (matched CI `sha256sum` log, local staged hash, temporary Download copy hash, and final renamed file hash)
+- Size: `20,116,403` bytes; package verified `me.phone.action` via CI `aapt`
 - Signed with the committed debug-only key (`app/debug.keystore`, SHA-256 certificate digest `5503d36c99f8d2038e11d942646c183154282d3074c2c96a4d83b55a49c1b3de`)
-- Installed on `/storage/emulated/0/Download/Phone-Action.apk` by atomic replacement; the previous APK (`1.0.8-debug`) was backed up outside Download first, and Download's file count stayed unchanged.
-- Also installed on the connected Samsung tablet (`SM-X216B`) via ADB with explicit user permission (one-time uninstall of the older ephemeral-key `1.0.8-debug` build because its signature differed from the new persistent debug key). Launched on the tablet without crashing; crash buffer remained empty.
+- Installed on `/storage/emulated/0/Download/Phone-Action.apk` by atomic replacement; the previous APK (`1.0.9-debug`) was backed up outside Download first, and Download's file count stayed unchanged.
+- On-device install of this build was blocked by the tablet's storage (the emulator filesystem reported no free space), so the setup-gating fix could not be exercised on the tablet in this environment; it is verified by compilation, unit tests, lint, and CI. The previous on-device install (1.0.9-debug) was uninstalled after the space-blocked attempt.
+
 4. Verify package identity (`me.phone.action`) before accepting any APK as a Phone Action update.
 5. Verify signing certificate compatibility before replacing an installed build. If signatures differ, report the mismatch and keep the existing installation and existing APK intact.
 

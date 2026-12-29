@@ -124,6 +124,13 @@ gh run download 52599999949 --repo ahmedmedo56x/phone-action -n unit-test-report
 | `android-ci.yml` | `52603860543` | `VERIFIED` success: 38 tests across 6 suites (0 failures, 0 errors, 0 skipped in XML), `lintDebug` 0 errors / 91 warnings with `abortOnError = true`, `aapt` package `me.phone.action` |
 | `debug-apk.yml` | `52603860701` | `VERIFIED` success: tests passed, `me.phone.action` `1.0.9-debug`, SHA-256 `16a3192e9615234697ac1b3a496a4d4c1538b2230c6bee32d390ae2db77dfe9b` (matched downloaded artifact and installed package) |
 
+### Crash-fix verification on commit `abd54f2...`
+
+| Workflow | Run ID | Result |
+|---|---|---|
+| `android-ci.yml` | `52609458713` | `VERIFIED` success: 38 tests across 6 suites (0 failures, 0 errors, 0 skipped in XML), `lintDebug` 0 errors / 91 warnings with `abortOnError = true`, `aapt` package `me.phone.action` |
+| `debug-apk.yml` | `52609458779` | `VERIFIED` success: tests passed, `me.phone.action` `1.0.12-debug`, SHA-256 `d3a89c8843957eeffa194f5d3913be4593ba3879f8c4e767302717e168093e6b` (matched downloaded artifact) |
+
 ### Physical-device verification via ADB (Samsung `SM-X216B`, Android 16 / API 36)
 
 Tested with explicit user permission over wireless ADB (`termux-adb`; pairing port was discovered via mDNS because the user-supplied port `42435` is `_adb-tls-connect`, while `_adb-tls-pairing` was on a different port):
@@ -134,6 +141,13 @@ Tested with explicit user permission over wireless ADB (`termux-adb`; pairing po
 - Real user interaction on device confirmed working: user progressed to wizard step 3 (`أذونات الهاتف`), granted microphone, notifications, and overlay permissions from inside the app (all showed `ممنوح`), and opened system Accessibility settings (`VERIFIED` from UI Automator snapshot). No `me.phone.action` crash occurred (`crash buffer` = 0 bytes).
 - One background process termination was recorded by Android as `reason=3 (LOW_MEMORY)` with `importance=400` (cached background process under memory pressure while the user was outside the app), not `reason=4 (APP CRASH)`.
 
-Still unverified on device (not claimed as tested): speech recognition results from the microphone, audible TTS output, MediaProjection screenshot vision, live cloud AI calls with a user API key, and accessibility text reading (the user has not yet enabled `me.phone.action` in Accessibility settings).
+### Second crash (navigation before NavHost graph set) and its status
+
+Reproduced on the tablet (see `IMPLEMENTATION_STATUS.md` section 4): `IllegalArgumentException: Cannot navigate to setup. Navigation graph has not been set for NavController`.
+
+- Fixed in commit `abd54f2`: null-graph guards in the setup-gating and deep-link `LaunchedEffect`s, and `NavHost` start destination now computed from the explicit deep link (if any) or `Routes.SETUP` while setup is incomplete.
+- Verification: `android-ci.yml` run `52609458713` and `debug-apk.yml` run `52609458779` (see above). The corrected build could not be installed on the tablet because the tablet storage was full; on-device re-verification of this fix is blocked by environment (storage).
+
+Still unverified on device (not claimed as tested): speech recognition results from the microphone, audible TTS output, MediaProjection screenshot vision, live cloud AI calls with a user API key, accessibility text reading (the user has not yet enabled `me.phone.action` in Accessibility settings), and the setup-gating fix on device (blocked by tablet storage).
 
 See `IMPLEMENTATION_STATUS.md` for the full feature-by-feature status matrix and unverified device/cloud items.
