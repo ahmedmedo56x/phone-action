@@ -177,7 +177,7 @@ data class AppPreferences(
     val aiModelGemini: String = "gemini-2.0-flash",
     val aiModelAnthropic: String = "claude-3-5-haiku-latest",
     val customProxyUrl: String = "",
-    val githubOwner: String = "",
+    val githubOwner: String = "ahmedmedo56x",
     val githubRepo: String = "phone-action",
     val githubToken: String = "",
     val githubWorkflowId: String = "debug-apk.yml"

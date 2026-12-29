@@ -70,7 +70,7 @@ class SettingsDataStore(private val context: Context) {
             aiModelGemini = p[Keys.AI_MODEL_GEMINI] ?: "gemini-2.0-flash",
             aiModelAnthropic = p[Keys.AI_MODEL_ANTHROPIC] ?: "claude-3-5-haiku-latest",
             customProxyUrl = p[Keys.CUSTOM_PROXY_URL] ?: "",
-            githubOwner = p[Keys.GITHUB_OWNER] ?: "",
+            githubOwner = p[Keys.GITHUB_OWNER] ?: "ahmedmedo56x",
             githubRepo = p[Keys.GITHUB_REPO] ?: "phone-action",
             githubWorkflowId = p[Keys.GITHUB_WORKFLOW_ID] ?: "debug-apk.yml"
         )

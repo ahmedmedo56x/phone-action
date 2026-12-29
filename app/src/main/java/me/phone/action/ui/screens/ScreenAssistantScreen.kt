@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import me.phone.action.R
 import me.phone.action.core.permissions.AppPermission
+import me.phone.action.data.model.AssistantState
 import me.phone.action.service.ScreenCaptureState
 import me.phone.action.ui.MainViewModel
 import me.phone.action.ui.components.*

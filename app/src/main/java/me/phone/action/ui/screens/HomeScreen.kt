@@ -194,15 +194,15 @@ fun HomeScreen(
 
         // Quick command suggestions
         Text(stringResource(R.string.quick_commands), style = MaterialTheme.typography.titleMedium)
+        val suggestions = listOf(
+            "Open WhatsApp",
+            stringResource(R.string.action_volume_up),
+            stringResource(R.string.action_open_settings),
+            stringResource(R.string.action_go_home),
+            "Search for weather today",
+            stringResource(R.string.screen_assistant_title)
+        )
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val suggestions = listOf(
-                "Open WhatsApp",
-                stringResource(R.string.action_volume_up),
-                stringResource(R.string.action_open_settings),
-                stringResource(R.string.action_go_home),
-                "Search for weather today",
-                stringResource(R.string.screen_assistant_title)
-            )
             items(suggestions) { s ->
                 AssistChip(onClick = { onCommandSubmit(vm, s) }, label = { Text(s) })
             }

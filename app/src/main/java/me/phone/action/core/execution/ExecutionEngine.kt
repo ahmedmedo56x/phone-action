@@ -239,7 +239,7 @@ class ExecutionEngine(
             }
         }
 
-        request.withStatus(
+        return request.withStatus(
             ActionStatus.FAILED,
             error = "App \"$label\" is not installed on this device."
         )

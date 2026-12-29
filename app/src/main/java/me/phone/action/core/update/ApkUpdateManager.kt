@@ -469,7 +469,7 @@ class ApkUpdateManager(
             val backSizeOk = verifyCopy.length() == sourceApk.length()
             verifyCopy.delete()
 
-            if (!backCheck || backCheck.packageName != "me.phone.action" || !backSizeOk) {
+            if (backCheck == null || backCheck.packageName != "me.phone.action" || !backSizeOk) {
                 resolver.delete(newUri, null, null)
                 throw IllegalStateException("Post-write verification failed. Old APK preserved.")
             }

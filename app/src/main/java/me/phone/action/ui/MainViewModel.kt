@@ -63,9 +63,11 @@ class MainViewModel @Inject constructor(
     val errorMessage = orchestrator.errorMessage
     val currentTask = orchestrator.currentTask
     val pendingConfirmation = orchestrator.pendingConfirmation
-    val messages = orchestrator.messages
-    val history = orchestrator.history
-    val routines = orchestrator.routines
+    val messages: StateFlow<List<me.phone.action.data.model.ChatMessage>> = orchestrator.messages
+    val history: StateFlow<List<me.phone.action.data.model.HistoryItem>> = orchestrator.history
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val routines: StateFlow<List<Routine>> = orchestrator.routines
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val updateStatus: StateFlow<UpdateStatus> = updateManager.status
     val ttsSpeaking: StateFlow<Boolean> = tts.speaking
     val emergencyShutdownActive: StateFlow<Boolean> = orchestrator.emergencyShutdownActive
