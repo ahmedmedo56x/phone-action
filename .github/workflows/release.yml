@@ -1,0 +1,93 @@
+name: Release APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Release version name (for example 1.0.1)'
+        required: false
+        default: '1.0.0'
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-release:
+    name: Build release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v4
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Point to Android SDK
+        run: echo "sdk.dir=$ANDROID_HOME" > local.properties
+
+      - name: Configure signing (if secrets are provided)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "Signing secrets present: release build will be signed."
+            KS_FILE="$RUNNER_TEMP/phone-action-release.keystore"
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$KS_FILE"
+            {
+              echo "SIGNING_KEYSTORE_PATH=$KS_FILE"
+              echo "SIGNING_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "SIGNING_KEY_ALIAS=$KEY_ALIAS"
+              echo "SIGNING_KEY_PASSWORD=$KEY_PASSWORD"
+            } >> "$GITHUB_ENV"
+          else
+            echo "::warning::Signing secrets (KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD) are not all set. Building an UNSIGNED release APK. Android will not install an unsigned APK over an existing install."
+          fi
+
+      - name: Run release unit tests and lint
+        run: ./gradlew testReleaseUnitTest lintRelease --stacktrace --no-daemon
+
+      - name: Assemble release APK
+        env:
+          APP_VERSION_CODE: ${{ github.run_number }}
+          APP_VERSION_NAME: ${{ inputs.version_name || '1.0.0' }}
+        run: ./gradlew assembleRelease --stacktrace --no-daemon
+
+      - name: Verify and stage release APK
+        run: |
+          APK_PATH="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK_PATH" || { echo "Release APK missing or empty"; exit 1; }
+          AAPT=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt | sort -V | tail -n 1)
+          "$AAPT" dump badging "$APK_PATH" | head -n 4
+          "$AAPT" dump badging "$APK_PATH" | grep -q "package: name='me.phone.action'" || { echo "Package must be me.phone.action"; exit 1; }
+          mkdir -p dist
+          cp "$APK_PATH" dist/Phone-Action.apk
+          sha256sum dist/Phone-Action.apk
+
+      - name: Upload release APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Phone-Action-apk
+          path: dist/Phone-Action.apk
+          if-no-files-found: error
+          retention-days: 30
