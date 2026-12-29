@@ -44,7 +44,7 @@ Phone Action executes real, allowlisted Android actions (opening apps and settin
 
 ## AI providers
 
-Phone Action works immediately in **Local** mode with zero configuration for device commands. For natural conversation and screen vision, choose a provider in AI Models (or Setup step 2):
+Phone Action works immediately in **Local** mode with zero configuration for device commands. For natural conversation and screen vision, choose a provider in AI Models (or the AI provider step in the Setup Wizard):
 
 - OpenAI (`https://api.openai.com/v1/chat/completions`, default model `gpt-4o-mini`)
 - Google Gemini (`https://generativelanguage.googleapis.com/v1beta/models/<model>:generateContent`, default model `gemini-2.0-flash`)

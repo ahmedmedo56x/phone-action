@@ -24,10 +24,11 @@ Triggers:
 
 Steps:
 1. `./gradlew testDebugUnitTest --stacktrace --no-daemon`
-2. Uploads unit-test HTML/XML reports as `unit-test-reports` (`if: always()`).
-3. `./gradlew lintDebug --stacktrace --no-daemon`
-4. `./gradlew assembleDebug --stacktrace --no-daemon` with `APP_VERSION_CODE=${{ github.run_number }}` and `APP_VERSION_NAME=1.0.${{ github.run_number }}`
-5. Package verification, staging as `Phone-Action.apk`, SHA-256 checksum log, upload of `Phone-Action-apk` (14-day retention).
+2. Uploads unit-test HTML/XML reports as `unit-test-reports` (`if: always()`, 7-day retention).
+3. `./gradlew lintDebug --stacktrace --no-daemon` (`abortOnError = true`: any lint `Error` fails the build; warnings do not).
+4. Uploads `lint-results-debug.html` and `lint-results-debug.xml` as `lint-reports` (`if: always()`, 7-day retention).
+5. `./gradlew assembleDebug --stacktrace --no-daemon` with `APP_VERSION_CODE=${{ github.run_number }}` and `APP_VERSION_NAME=1.0.${{ github.run_number }}`
+6. Package verification, staging as `Phone-Action.apk`, SHA-256 checksum log, upload of `Phone-Action-apk` (14-day retention).
 
 ### 2. `debug-apk.yml` — "Debug APK Build"
 Triggers:
@@ -48,9 +49,10 @@ Triggers:
 
 Steps:
 1. If all four secrets below are present, decodes the base64 keystore into `$RUNNER_TEMP/phone-action-release.keystore` and writes `SIGNING_KEYSTORE_PATH`, `SIGNING_KEYSTORE_PASSWORD`, `SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD` into `GITHUB_ENV`. If any signing secret is missing, emits a GitHub warning annotation and builds an **unsigned** release APK (never pretends it is signed).
-2. `./gradlew testReleaseUnitTest lintRelease --stacktrace --no-daemon`
-3. `./gradlew assembleRelease --stacktrace --no-daemon`
-4. Package verification, staging as `Phone-Action.apk`, upload of `Phone-Action-apk` (30-day retention).
+2. `./gradlew testReleaseUnitTest lintRelease --stacktrace --no-daemon` (`lintRelease` also runs with `abortOnError = true`).
+3. Uploads release unit-test reports plus `lint-results-release.html`/`.xml` as `release-test-reports` (`if: always()`, 7-day retention).
+4. `./gradlew assembleRelease --stacktrace --no-daemon` with `APP_VERSION_NAME` from `version_name` (default `1.0.0`).
+5. Package verification on `app-release.apk` (signed) or `app-release-unsigned.apk` (unsigned, emits a warning annotation that an unsigned APK is not installable), staging as `dist/Phone-Action.apk`, SHA-256 log, upload of `Phone-Action-apk` (30-day retention).
 
 ## Required secrets (only for signed releases)
 
@@ -73,7 +75,7 @@ gh run watch <RUN_ID> --repo ahmedmedo56x/phone-action
 gh run download <RUN_ID> --repo ahmedmedo56x/phone-action --name Phone-Action-apk --dir out
 ```
 
-After downloading the artifact zip, `out/Phone-Action.apk` is the verified APK. Unzip directly to a staging folder rather than assuming the zip extracts loose files into Download.
+`gh run download --name Phone-Action-apk --dir out` extracts the artifact zip automatically, leaving `out/Phone-Action.apk` directly in `out/`. If you instead download the raw artifact `.zip` through a browser or the REST API, extract that zip into a private staging folder first — it contains `Phone-Action.apk` at its root. Never extract archives directly into `/storage/emulated/0/Download` without verifying them first.
 
 ## In-app update flow and GitHub tokens
 

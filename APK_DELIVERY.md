@@ -17,7 +17,7 @@
 ## How CI delivers the APK
 
 In `android-ci.yml`, `debug-apk.yml`, and `release.yml`:
-1. Gradle builds `app/build/outputs/apk/<variant>/app-<variant>.apk`.
+1. Gradle builds the variant APK (`app/build/outputs/apk/debug/app-debug.apk`, or `app/build/outputs/apk/release/app-release.apk` when signed, or `app-release-unsigned.apk` when release signing secrets are not configured; `release.yml` detects both).
 2. A shell step checks `test -s` on the APK, runs `aapt dump badging`, and asserts `package: name='me.phone.action'`.
 3. The step copies the APK to `dist/Phone-Action.apk` and prints its SHA-256 hash to the job log.
 4. `actions/upload-artifact@v4` uploads `dist/Phone-Action.apk` as artifact `Phone-Action-apk`.
