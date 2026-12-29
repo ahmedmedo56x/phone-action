@@ -18,7 +18,7 @@ class SetupStateMachineTest {
     }
 
     @Test
-    fun `step navigation clamps to 0..5 and tracks visited steps`() {
+    fun `step navigation clamps to 0 through 5 and tracks visited steps`() {
         var s = SetupProgress()
         s = SetupStateMachine.goToStep(s, -3)
         assertEquals(0, s.currentStep)
