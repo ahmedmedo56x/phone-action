@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -262,7 +263,8 @@ fun HomeScreen(
             ) {
                 Text(stringResource(R.string.setup_title), style = MaterialTheme.typography.titleMedium)
                 StatusPill(
-                    text = stringResource(R.string.setup_step_counter, setup.currentStep.coerceIn(0, 5) + 1, 6),
+                    text = if (setup.completed) stringResource(R.string.setup_done_badge)
+                           else stringResource(R.string.setup_step_counter, setup.currentStep.coerceIn(0, 5) + 1, 6),
                     color = MaterialTheme.colorScheme.primary
                 )
             }
@@ -602,20 +604,22 @@ fun HomeScreen(
         // 11. Expandable advanced tools (replaces removed bottom tab pages)
         PhoneActionCard {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { advancedExpanded = !advancedExpanded }
+                    .padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
                     stringResource(if (advancedExpanded) R.string.advanced_tools_open else R.string.advanced_tools_closed),
-                    style = MaterialTheme.typography.titleMedium
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f)
                 )
-                IconButton(onClick = { advancedExpanded = !advancedExpanded }) {
-                    Icon(
-                        if (advancedExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                        contentDescription = stringResource(if (advancedExpanded) R.string.advanced_tools_open else R.string.advanced_tools_closed)
-                    )
-                }
+                Icon(
+                    if (advancedExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                    contentDescription = null
+                )
             }
             if (advancedExpanded) {
                 Spacer(Modifier.height(6.dp))

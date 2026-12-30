@@ -353,4 +353,5 @@
     <string name="add_label">Add</string>
     <string name="continuous_listening_desc">Keeps listening between utterances while active.</string>
     <string name="quick_tile_hint">Add the Phone Action tile from the Quick Settings edit menu.</string>
+    <string name="setup_done_badge">Setup complete</string>
 </resources>

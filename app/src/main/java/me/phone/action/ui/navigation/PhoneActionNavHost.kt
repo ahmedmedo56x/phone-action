@@ -3,11 +3,11 @@ package me.phone.action.ui.navigation
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -61,6 +61,7 @@ fun PhoneActionNavHost(
     val emergencyActive by vm.emergencyShutdownActive.collectAsState()
 
     var userRequestedSetup by remember { mutableStateOf(false) }
+    var lastHandledDeepLink by rememberSaveable { mutableStateOf<String?>(null) }
 
     val startDestination = remember(initialDeepLink) {
         Routes.normalize(initialDeepLink) ?: (if (!setupProgress.completed) Routes.SETUP else Routes.HOME)
@@ -68,9 +69,7 @@ fun PhoneActionNavHost(
 
     fun navigateTo(route: String) {
         navController.navigate(route) {
-            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
             launchSingleTop = true
-            restoreState = true
         }
     }
 
@@ -84,11 +83,12 @@ fun PhoneActionNavHost(
         }
     }
 
-    LaunchedEffect(initialDeepLink) {
+    LaunchedEffect(initialDeepLink, lastHandledDeepLink) {
         val normalized = Routes.normalize(initialDeepLink)
-        if (normalized != null) {
+        if (normalized != null && normalized != lastHandledDeepLink) {
             userRequestedSetup = normalized == Routes.SETUP
             if (navController.currentDestination?.route != null) {
+                lastHandledDeepLink = normalized
                 navController.navigate(normalized) {
                     launchSingleTop = true
                 }

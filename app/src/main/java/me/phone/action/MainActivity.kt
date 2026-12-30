@@ -172,6 +172,7 @@ class MainActivity : ComponentActivity() {
         val textCommand = intent.getStringExtra(me.phone.action.service.IncomingCommandBus.EXTRA_TEXT_COMMAND)
         if (!textCommand.isNullOrBlank()) {
             me.phone.action.service.IncomingCommandBus.postCommand(textCommand)
+            intent.removeExtra(me.phone.action.service.IncomingCommandBus.EXTRA_TEXT_COMMAND)
         }
         if (intent.getBooleanExtra(me.phone.action.service.IncomingCommandBus.EXTRA_START_LISTENING, false) ||
             intent.action == me.phone.action.service.IncomingCommandBus.ACTION_WIDGET_TAP

@@ -339,4 +339,5 @@
     <string name="add_label">إضافة</string>
     <string name="continuous_listening_desc">يواصل الاستماع بين الجمل عند تفعيله.</string>
     <string name="quick_tile_hint">أضف مربع Phone Action من قائمة تعديل الإعدادات السريعة.</string>
+    <string name="setup_done_badge">اكتمل الإعداد</string>
 </resources>
