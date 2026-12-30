@@ -6,7 +6,7 @@ import android.os.Bundle
 import android.view.View
 import me.phone.action.MainActivity
 
-class PhoneActionVoiceSession(context: Context) : android.app.VoiceInteractionSession(context) {
+class PhoneActionVoiceSession(context: Context) : android.service.voice.VoiceInteractionSession(context) {
 
     override fun onCreateContentView(): View? = null
 

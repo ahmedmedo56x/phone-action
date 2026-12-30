@@ -10,7 +10,7 @@ Phone Action executes real, allowlisted Android actions (opening apps and settin
 - APK filename: `Phone-Action.apk`
 - Languages: English and Arabic with full RTL/LTR layout direction handling
 - Minimum SDK: 26 (Android 8.0); Target and Compile SDK: 35
-- UI: Jetpack Compose, Material 3, Navigation Compose, adaptive phone/tablet navigation (NavigationBar on phones, NavigationRail on wide screens)
+- UI: Jetpack Compose, Material 3, Navigation Compose, single-page home layout (Phone Dive-inspired) with no bottom tab bar and an expandable advanced tools section
 - Dependency injection: Hilt
 - Persistence: Room (`phone_action.db`), Preferences DataStore (`settings`), EncryptedSharedPreferences (`secure_credentials`)
 - No emojis are used anywhere in application strings or user-facing output.
@@ -22,7 +22,7 @@ Phone Action executes real, allowlisted Android actions (opening apps and settin
 | Area | What it does |
 |---|---|
 | Setup Wizard (6 steps) | Welcome, AI provider, Permissions, Voice test, Phone control, Review. Progress persists across app restarts. |
-| Home | Assistant status orb, quick voice button, text command box, suggestion chips, active task progress, recent activity. |
+| Home (single-page layout) | Phone Dive-inspired unified page: status and mic button, text command box, setup progress card, AI model/API key editor, voice settings, behavior toggles, essential permissions, notification access, widget/tile shortcuts, expandable advanced tools, and recent activity. |
 | Voice Assistant | Real `SpeechRecognizer` input, live partial transcript, TTS playback controls, pause/resume, retry, pending confirmation dialog. |
 | Actions | Categorized quick actions, app launcher search, settings shortcuts, URL opener, message-draft composer, routine shortcuts. |
 | Screen Assistant | Consent-based MediaProjection screenshot explanation via cloud AI vision, or accessibility text-only reading (excludes password fields). |
@@ -32,6 +32,15 @@ Phone Action executes real, allowlisted Android actions (opening apps and settin
 | Phone Control | Permission status and direct system-settings shortcuts, floating overlay toggle, accessibility status, quick capability buttons, diagnostics. |
 | Settings | Theme (system/light/dark), language (system/English/Arabic), TTS rate/pitch/test, recognition language, confirmation preferences, GitHub update source and token, check/download/deliver updates, version info. |
 | Security & Privacy | Confirmation switches, permission overview, delete conversations/history/API keys, privacy details, Emergency Shutdown and explicit Re-enable. |
+
+## Platform integrations (Phone Dive parity)
+
+- Accessibility service (`PhoneActionAccessibilityService`) for optional phone control.
+- Quick Settings tile (`StartTile`) to toggle the floating assistant or open voice listening.
+- Home screen widget (`PhoneActionWidget`) to start voice interaction from the launcher.
+- Text selection action (`TextActionActivity` for `PROCESS_TEXT`) to explain, summarize, or send selected text to the assistant.
+- Voice interaction service (`PhoneActionVoiceInteractionService` and `PhoneActionSessionService`) so Phone Action can be selected as the system assistant app.
+- Notification listener (`PhoneActionNotificationService`) with opt-in notification access; summaries stay in memory only.
 
 ## Safety model
 

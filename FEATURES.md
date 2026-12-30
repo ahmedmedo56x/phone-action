@@ -108,3 +108,28 @@ Two explicit, user-initiated modes:
 - Does not send SMS messages automatically; it prepares a draft for user review.
 - Does not bypass Android's MediaProjection per-session consent dialog or package installer confirmation.
 - Local mode does not provide general-purpose chat answers without a cloud provider.
+
+## 11. Phone Dive-inspired unified screen layout
+
+- The main interface is a single scrolling page with no bottom tab bar and no modal "More" sheet, mirroring Phone Dive's single-activity settings-style layout.
+- Top row: app name, Setup shortcut, and Settings icon.
+- Sections on Home, in order:
+  1. Assistant status card with Mic (tap to speak / stop listening), Voice, and Floating assistant actions.
+  2. Live transcript / assistant response card when present, plus text command input.
+  3. Setup progress card with current step pill, progress bar, six step chips, and Continue/Open setup button.
+  4. AI model and API key card: provider chips (Local, OpenAI, Google Gemini, Anthropic), model chips, API key save into encrypted storage, and real connection test.
+  5. Voice card: recognition language chips (`en-US`, `ar-SA`, `ar-EG`), voice replies switch and test, speech rate chips, and continuous listening switch.
+  6. Behavior toggles: assistant notifications and confirm-sensitive-actions switch.
+  7. Essential permissions and continuity card: Accessibility, Microphone, Overlay, Notifications, Battery optimization, Write settings, Notification access (notification listener), and home-screen widget pin request, plus a Quick Settings tile hint.
+  8. Quick command suggestion chips.
+  9. Expandable advanced tools card linking to Voice, Actions, Screen, History, Automation, Phone Control, AI Models, Security & Privacy, and Settings screens. Those routes remain registered so deep links and advanced navigation never break.
+  10. Recent activity summary when history exists.
+
+## 12. Additional Android entry points
+
+- `StartTile` (Quick Settings TileService, `TOGGLEABLE_TILE=true`): toggles the floating overlay when overlay permission is granted; otherwise launches MainActivity and requests listening using a PendingIntent on Android 14+.
+- `PhoneActionWidget` (AppWidgetProvider with custom `me.phone.action.WIDGET_TAP` action): shows app title and tap-to-speak subtitle; tapping launches MainActivity with `EXTRA_START_LISTENING`. Home screen offers `requestPinAppWidget` to pin it.
+- `TextActionActivity` (`PROCESS_TEXT` for `text/plain`, dialog theme, excluded from recents): displays the selected text and offers Explain/Summarize or Send to assistant. Commands are handed to `MainViewModel` via `IncomingCommandBus` (`me.phone.action.service.IncomingCommandBus`).
+- `PhoneActionVoiceInteractionService` (`BIND_VOICE_INTERACTION`, `res/xml/assistant.xml`) and `PhoneActionSessionService` (`VoiceInteractionSessionService` on Android 12+): `PhoneActionVoiceSession` requests listening and brings MainActivity to the foreground.
+- `PhoneActionNotificationService` (`NotificationListenerService`): reads active notifications only when the user explicitly grants notification access. `NotificationInbox` keeps the 50 most recent items in RAM only (cleared on disconnect/destroy) and never persists or uploads them automatically.
+- Profile installer and AndroidX Startup (`InitializationProvider` and `ProfileInstallReceiver`) are included via `androidx.profileinstaller:profileinstaller` and existing dependencies.

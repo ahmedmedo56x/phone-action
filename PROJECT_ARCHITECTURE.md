@@ -28,6 +28,8 @@ CommandInterpreter          AiCoordinator -> AiProvider (OpenAI / Gemini / Anthr
 
 ## Package layout (`me.phone.action`)
 
+- `TextActionActivity.kt`: dialog-themed `ComponentActivity` handling `android.intent.action.PROCESS_TEXT` (`text/plain`) with Explain/Summarize or Send to assistant actions.
+- `widget/PhoneActionWidget.kt`: `AppWidgetProvider` rendering `res/layout/widget_phone_action.xml` (`res/xml/widget_phone_action.xml` metadata) and launching voice listening when tapped.
 - `MainActivity.kt`: single `ComponentActivity`, Hilt entry point, collects theme/language preferences, applies locale via `attachBaseContext` (`LocalizedResourcesContext`, a `ContextWrapper` that overrides `getResources()`) while keeping `LocalContext` as the Activity itself, provides localized `LocalConfiguration` and `LayoutDirection` (`Rtl` for Arabic), recreates itself when `languageTag` changes, and handles the `MediaProjection` activity-result launcher and `phoneaction://` deep links.
 - `PhoneActionApplication.kt`: `@HiltAndroidApp` application class.
 - `di/AppModule.kt`: Hilt singleton bindings for DataStore, CredentialStore, Room database and DAOs, repositories, OkHttp, AI coordinator, permission manager, execution engine, speech/TTS controllers, orchestrator, and APK update manager.
@@ -66,13 +68,17 @@ CommandInterpreter          AiCoordinator -> AiProvider (OpenAI / Gemini / Anthr
 - `FloatingAssistantService.kt`: optional foreground overlay service (`SYSTEM_ALERT_WINDOW`) displaying a draggable Compose bubble with mic, stop, open-app, and close buttons. Uses `TYPE_APPLICATION_OVERLAY` and a foreground notification channel. Exposes `FloatingOverlayState.running`.
 - `ScreenCaptureService.kt`: foreground service (`mediaProjection` type on Android 10+/14+) holding a MediaProjection session, capturing a single frame via `ImageReader`/`VirtualDisplay` into an in-memory `Bitmap` compressed as JPEG base64 in `ScreenCaptureState` (`capturing`, `hasFrame`, `error`, `base64Frame`). Never writes screenshots to storage. Must be started via `startForegroundService` with the MediaProjection result data supplied by `MainActivity`.
 - `PhoneActionAccessibilityService.kt`: user-enabled accessibility service limited to global Back (`GLOBAL_ACTION_BACK`), global Home (`GLOBAL_ACTION_HOME`), and explicit text-tree reading (`readCurrentScreen()`) that skips password fields and sensitive hints and summarizes visible text, clickable labels, package name, and line count. Performs no automated clicks, typing, or gesture injection.
+- `StartTile.kt`: `TileService` (`android.service.quicksettings.action.QS_TILE`, `TOGGLEABLE_TILE=true`) toggling the floating overlay or launching MainActivity to listen via `PendingIntent.startActivityAndCollapse` on Android 14+.
+- `PhoneActionNotificationService.kt`: `NotificationListenerService` maintaining `NotificationInbox` (in-memory `StateFlow` of up to 50 recent notifications, cleared on disconnect/destroy; nothing persisted or uploaded automatically).
+- `PhoneActionVoiceInteractionService.kt`, `PhoneActionSessionService.kt`, `PhoneActionVoiceSession.kt`: system assistant integration (`VoiceInteractionService`, `VoiceInteractionSessionService` on API 31+, `VoiceInteractionSession` fallback) configured by `res/xml/assistant.xml`. Session requests listening through `IncomingCommandBus` and brings MainActivity to the foreground.
+- `IncomingCommandBus.kt`: in-memory singleton bridging user-initiated commands and listen requests from external entry points (tile, widget, text action, voice session, MainActivity intents) into `MainViewModel`.
 
 ### `ui/`
 - `MainViewModel.kt`: `@HiltViewModel` exposing StateFlows and command methods to all screens.
 - `components/Components.kt`: shared Material 3 building blocks (`PhoneActionCard`, `SectionHeader`, `StatusPill`, `StateOrb`, `EmptyState`, `InfoRow`, `PermissionStatusRow`, `GlobalConfirmationDialog`, `ErrorBanner`, state label/color helpers).
 - `theme/`: Material 3 color schemes and shapes (light, dark, dynamic-friendly palette).
 - `screens/`: `HomeScreen`, `VoiceAssistantScreen`, `ActionsScreen`, `ScreenAssistantScreen`, `HistoryScreen`, `AiModelsScreen`, `PhoneControlScreen`, `AutomationScreen`, `SettingsScreen`, `SecurityPrivacyScreen`, `SetupWizardScreen`.
-- `navigation/PhoneActionNavHost.kt`: Navigation Compose graph, primary bottom tabs (Home, Voice, Actions, Screen, History) plus More sheet (Automation, Phone Control, AI Models, Settings, Security, Setup), NavigationRail on screens >= 840 dp, global confirmation dialog, global emergency-shutdown banner, setup gating, and deep-link routing.
+- `navigation/PhoneActionNavHost.kt`: Navigation Compose graph using a Phone Dive-inspired single-page structure (Home + Setup as primary destinations, no bottom tab bar or More sheet; additional routes Voice, Actions, Screen, History, Automation, Models, Phone Control, Settings, and Security stay registered for the Home advanced-tools section and deep links), global confirmation dialog, global emergency-shutdown banner, setup gating with null-destination guards, and deep-link routing.
 
 ## Threading and concurrency
 

@@ -76,3 +76,11 @@ In **Security & Privacy**:
 - **Delete history**: clears `history` table.
 - **Delete stored API keys & tokens**: clears `CredentialStore` entries and switches AI provider back to Local.
 - Uninstalling the app removes its private sandbox, Room database, DataStore, and EncryptedSharedPreferences. Files placed in public `Download/` remain until removed by the user or verified Phone Action cleanup.
+
+## Additional entry points added for Phone Dive parity
+
+- Notification access (`PhoneActionNotificationService`, protected by `android.permission.BIND_NOTIFICATION_LISTENER_SERVICE`): disabled until the user explicitly enables it under Android Settings -> Notification access. Notifications read from `onNotificationPosted` / `activeNotifications` are stored only in the in-memory `NotificationInbox` (at most 50 items, title, text, package name, timestamp) and cleared when the listener disconnects or is destroyed. They are never written to Room/DataStore and are never sent to a cloud AI provider automatically.
+- Voice interaction (`PhoneActionVoiceInteractionService` and `PhoneActionSessionService`, protected by `android.permission.BIND_VOICE_INTERACTION`): the system binds to this service only if the user chooses Phone Action as the default digital assistant app. A session starts listening only after the user invokes the assistant gesture and brings MainActivity to the foreground.
+- Quick Settings tile (`StartTile`, protected by `android.permission.BIND_QUICK_SETTINGS_TILE`): runs only when the user taps the tile after adding it in Quick Settings.
+- Home widget (`PhoneActionWidget`): receives `APPWIDGET_UPDATE` and tap broadcasts; only opens MainActivity and requests listening when tapped.
+- Text selection action (`TextActionActivity`, `android.intent.action.PROCESS_TEXT`): receives only the text the user selected and explicitly sent to Phone Action from another app.
