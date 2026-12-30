@@ -309,4 +309,34 @@
     <string name="hide_key">إخفاء</string>
     <string name="confirm_delete_data">حذف البيانات؟</string>
 
+
+    <!-- Unified single-page layout and platform integrations -->
+    <string name="continue_setup">متابعة الإعداد</string>
+    <string name="ai_model_api_key_section">نموذج الذكاء الاصطناعي ومفتاح API</string>
+    <string name="api_key_label">مفتاح API</string>
+    <string name="api_key_saved_hint">تم حفظ المفتاح · الصق للتحديث</string>
+    <string name="api_key_enter_hint">الصق مفتاح API الخاص بك</string>
+    <string name="voice_replies_label">الردود الصوتية</string>
+    <string name="speech_speed_label">سرعة الصوت</string>
+    <string name="confirm_sensitive_label">تأكيد الإجراءات الحساسة</string>
+    <string name="confirm_sensitive_desc">اسأل قبل الخطوات الحساسة. عطّل هذا الخيار لتنفيذ الأوامر مباشرة دون نوافذ تأكيد.</string>
+    <string name="essential_permissions_title">الصلاحيات الأساسية والاستمرارية</string>
+    <string name="enable_label">تفعيل</string>
+    <string name="notification_listener_label">الوصول إلى الإشعارات (عقل الهاتف)</string>
+    <string name="notification_listener_desc">يتيح لـ Phone Action قراءة الإشعارات وتلخيصها عند طلبك.</string>
+    <string name="notification_listener_connected">متصل</string>
+    <string name="notification_listener_disconnected">غير متصل</string>
+    <string name="advanced_tools_closed">المزيد من الأدوات والمزايا</string>
+    <string name="advanced_tools_open">إخفاء الأدوات الإضافية</string>
+    <string name="text_action_label">اسأل Phone Action</string>
+    <string name="text_action_explain">اشرح أو لخّص</string>
+    <string name="text_action_send">أرسل إلى المساعد</string>
+    <string name="text_action_no_text">لم يتم استلام نص.</string>
+    <string name="text_action_prompt_fmt">اشرح أو لخّص هذا باختصار: %1$s</string>
+    <string name="notif_service_name">إشعارات Phone Action</string>
+    <string name="voice_service_label">الصوت في Phone Action</string>
+    <string name="widget_tap_hint">اضغط للتحدث إلى Phone Action</string>
+    <string name="add_label">إضافة</string>
+    <string name="continuous_listening_desc">يواصل الاستماع بين الجمل عند تفعيله.</string>
+    <string name="quick_tile_hint">أضف مربع Phone Action من قائمة تعديل الإعدادات السريعة.</string>
 </resources>

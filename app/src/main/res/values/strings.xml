@@ -323,4 +323,34 @@
     <string name="hide_key">Hide</string>
     <string name="confirm_delete_data">Delete data?</string>
 
+
+    <!-- Unified single-page layout and platform integrations -->
+    <string name="continue_setup">Continue setup</string>
+    <string name="ai_model_api_key_section">AI model &amp; API key</string>
+    <string name="api_key_label">API key</string>
+    <string name="api_key_saved_hint">Key saved · paste to update</string>
+    <string name="api_key_enter_hint">Paste your API key</string>
+    <string name="voice_replies_label">Voice replies</string>
+    <string name="speech_speed_label">Speech speed</string>
+    <string name="confirm_sensitive_label">Confirm sensitive actions</string>
+    <string name="confirm_sensitive_desc">Ask before sensitive steps. Turn off to run commands directly without confirmation windows.</string>
+    <string name="essential_permissions_title">Essential permissions &amp; continuity</string>
+    <string name="enable_label">Enable</string>
+    <string name="notification_listener_label">Notification access (Phone Brain)</string>
+    <string name="notification_listener_desc">Lets Phone Action read and summarize notifications when you ask.</string>
+    <string name="notification_listener_connected">Connected</string>
+    <string name="notification_listener_disconnected">Not connected</string>
+    <string name="advanced_tools_closed">More tools &amp; features</string>
+    <string name="advanced_tools_open">Hide extra tools</string>
+    <string name="text_action_label">Ask Phone Action</string>
+    <string name="text_action_explain">Explain or summarize</string>
+    <string name="text_action_send">Send to assistant</string>
+    <string name="text_action_no_text">No text was provided.</string>
+    <string name="text_action_prompt_fmt">Explain or summarize this briefly: %1$s</string>
+    <string name="notif_service_name">Phone Action Notifications</string>
+    <string name="voice_service_label">Phone Action Voice</string>
+    <string name="widget_tap_hint">Tap to speak to Phone Action</string>
+    <string name="add_label">Add</string>
+    <string name="continuous_listening_desc">Keeps listening between utterances while active.</string>
+    <string name="quick_tile_hint">Add the Phone Action tile from the Quick Settings edit menu.</string>
 </resources>

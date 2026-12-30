@@ -156,9 +156,20 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleDeepLink(intent: Intent?) {
-        val data = intent?.data
+        if (intent == null) return
+        val data = intent.data
         if (data != null && data.scheme == "phoneaction") {
             deepLinkRoute.value = data.host
+        }
+        val textCommand = intent.getStringExtra(me.phone.action.service.IncomingCommandBus.EXTRA_TEXT_COMMAND)
+        if (!textCommand.isNullOrBlank()) {
+            me.phone.action.service.IncomingCommandBus.postCommand(textCommand)
+        }
+        if (intent.getBooleanExtra(me.phone.action.service.IncomingCommandBus.EXTRA_START_LISTENING, false) ||
+            intent.action == me.phone.action.service.IncomingCommandBus.ACTION_WIDGET_TAP
+        ) {
+            me.phone.action.service.IncomingCommandBus.requestListening()
+            intent.removeExtra(me.phone.action.service.IncomingCommandBus.EXTRA_START_LISTENING)
         }
     }
 

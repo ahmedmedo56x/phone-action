@@ -142,6 +142,9 @@ dependencies {
     // WorkManager for update checks (optional, safe)
     implementation("androidx.work:work-runtime-ktx:2.10.0")
 
+    // Baseline profile installer + receiver (matches platform startup components)
+    implementation("androidx.profileinstaller:profileinstaller:1.4.0")
+
     // Testing
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")

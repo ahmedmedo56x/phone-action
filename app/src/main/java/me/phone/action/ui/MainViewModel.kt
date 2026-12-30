@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import me.phone.action.core.ai.AiCoordinator
@@ -27,6 +28,7 @@ import me.phone.action.data.model.SetupProgress
 import me.phone.action.data.repository.ConversationRepository
 import me.phone.action.data.repository.HistoryRepository
 import me.phone.action.data.repository.RoutineRepository
+import me.phone.action.service.IncomingCommandBus
 import javax.inject.Inject
 
 @HiltViewModel
@@ -79,6 +81,22 @@ class MainViewModel @Inject constructor(
 
     init {
         refreshPermissions()
+        viewModelScope.launch {
+            IncomingCommandBus.pendingCommand.collect { pending ->
+                if (!pending.isNullOrBlank()) {
+                    IncomingCommandBus.consumeCommand()
+                    submitCommand(pending)
+                }
+            }
+        }
+        viewModelScope.launch {
+            IncomingCommandBus.listenRequested.collect { requested ->
+                if (requested) {
+                    IncomingCommandBus.consumeListeningRequest()
+                    startListening()
+                }
+            }
+        }
     }
 
     fun refreshPermissions() {
