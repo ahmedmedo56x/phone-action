@@ -42,4 +42,36 @@ class LocaleResolverTest {
         assertFalse(LocaleResolver.isRtl("system", Locale.ENGLISH))
         assertFalse(LocaleResolver.isRtl("en", Locale("ar")))
     }
+
+    @Test
+    fun `null placeholder before DataStore loads never triggers recreate`() {
+        assertFalse(LocaleResolver.shouldRecreateForLanguageChange("ar", null))
+        assertFalse(LocaleResolver.shouldRecreateForLanguageChange(null, null))
+        assertFalse(LocaleResolver.shouldRecreateForLanguageChange("ar", ""))
+    }
+
+    @Test
+    fun `recreate converges after mirror tag sync without looping`() {
+        var mirrorTag = "ar"
+        var attachedTag = mirrorTag
+        // Initial DataStore emission is placeholder null, then real tag "ar" or stale mirror mismatch.
+        assertFalse(LocaleResolver.shouldRecreateForLanguageChange(attachedTag, null))
+        val loaded = "ar"
+        if (LocaleResolver.shouldRecreateForLanguageChange(attachedTag, loaded)) {
+            mirrorTag = loaded
+            attachedTag = mirrorTag
+        }
+        // Simulate Activity recreation re-reading mirror tag in attachBaseContext.
+        attachedTag = mirrorTag
+        assertFalse(LocaleResolver.shouldRecreateForLanguageChange(attachedTag, loaded))
+    }
+
+    @Test
+    fun `user language switch triggers exactly one recreate`() {
+        val attached = "en"
+        val requested = "ar"
+        assertTrue(LocaleResolver.shouldRecreateForLanguageChange(attached, requested))
+        val mirrorAfterSync = requested
+        assertFalse(LocaleResolver.shouldRecreateForLanguageChange(mirrorAfterSync, requested))
+    }
 }

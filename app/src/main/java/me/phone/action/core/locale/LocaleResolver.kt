@@ -24,4 +24,15 @@ object LocaleResolver {
 
     fun isRtl(languageTag: String?, systemLocale: Locale): Boolean =
         effectiveLocale(languageTag, systemLocale).language == ARABIC
+
+    /**
+     * Returns true only when DataStore has emitted a concrete tag that differs from
+     * the tag already applied by the current Activity instance. Passing null (the
+     * pre-load placeholder) never triggers recreation, and re-checking after mirror
+     * sync is idempotent so an Activity recreate cannot loop.
+     */
+    fun shouldRecreateForLanguageChange(appliedTag: String?, loadedTag: String?): Boolean {
+        if (loadedTag.isNullOrBlank()) return false
+        return loadedTag != appliedTag
+    }
 }

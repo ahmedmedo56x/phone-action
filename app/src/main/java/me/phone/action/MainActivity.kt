@@ -18,7 +18,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -144,8 +143,8 @@ class MainActivity : ComponentActivity() {
             }
 
             LaunchedEffect(loadedPrefs?.languageTag) {
-                val tag = loadedPrefs?.languageTag ?: return@LaunchedEffect
-                if (tag != attachedLanguageTag) {
+                val tag = loadedPrefs?.languageTag
+                if (LocaleResolver.shouldRecreateForLanguageChange(attachedLanguageTag, tag)) {
                     // Persist synchronously before recreate so attachBaseContext on the new
                     // Activity instance reads the same tag and never loops.
                     getSharedPreferences(SettingsDataStore.LOCALE_MIRROR_PREFS, Context.MODE_PRIVATE)
