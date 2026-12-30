@@ -143,7 +143,7 @@ class MainActivity : ComponentActivity() {
             }
 
             LaunchedEffect(loadedPrefs?.languageTag) {
-                val tag = loadedPrefs?.languageTag
+                val tag = loadedPrefs?.languageTag ?: return@LaunchedEffect
                 if (LocaleResolver.shouldRecreateForLanguageChange(attachedLanguageTag, tag)) {
                     // Persist synchronously before recreate so attachBaseContext on the new
                     // Activity instance reads the same tag and never loops.
