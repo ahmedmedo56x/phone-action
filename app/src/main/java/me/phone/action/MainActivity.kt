@@ -18,7 +18,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -87,11 +86,15 @@ class MainActivity : ComponentActivity() {
 
     private val deepLinkRoute = mutableStateOf<String?>(null)
 
+    @Volatile
+    private var attachedLanguageTag: String = LocaleResolver.SYSTEM
+
     override fun attachBaseContext(newBase: Context) {
         val tag = newBase.getSharedPreferences(
             SettingsDataStore.LOCALE_MIRROR_PREFS,
             Context.MODE_PRIVATE
-        ).getString(SettingsDataStore.KEY_LANGUAGE_TAG_MIRROR, LocaleResolver.SYSTEM)
+        ).getString(SettingsDataStore.KEY_LANGUAGE_TAG_MIRROR, LocaleResolver.SYSTEM) ?: LocaleResolver.SYSTEM
+        attachedLanguageTag = tag
 
         val systemLocale = newBase.resources.configuration.locales.get(0) ?: Locale.getDefault()
         val overrideLocale = LocaleResolver.overrideForTag(tag)
@@ -111,7 +114,8 @@ class MainActivity : ComponentActivity() {
         handleDeepLink(intent)
 
         setContent {
-            val prefs by settings.preferencesFlow.collectAsState(initial = AppPreferences())
+            val loadedPrefs by settings.preferencesFlow.collectAsState(initial = null)
+            val prefs = loadedPrefs ?: AppPreferences()
             val darkTheme = when (prefs.themeMode) {
                 "dark" -> true
                 "light" -> false
@@ -139,11 +143,16 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            var lastAppliedLanguageTag by rememberSaveable { mutableStateOf<String?>(null) }
-            LaunchedEffect(prefs.languageTag) {
-                val previous = lastAppliedLanguageTag
-                lastAppliedLanguageTag = prefs.languageTag
-                if (previous != null && previous != prefs.languageTag) {
+            LaunchedEffect(loadedPrefs?.languageTag) {
+                val tag = loadedPrefs?.languageTag ?: return@LaunchedEffect
+                if (tag != attachedLanguageTag) {
+                    // Persist synchronously before recreate so attachBaseContext on the new
+                    // Activity instance reads the same tag and never loops.
+                    getSharedPreferences(SettingsDataStore.LOCALE_MIRROR_PREFS, Context.MODE_PRIVATE)
+                        .edit()
+                        .putString(SettingsDataStore.KEY_LANGUAGE_TAG_MIRROR, tag)
+                        .commit()
+                    attachedLanguageTag = tag
                     recreate()
                 }
             }
